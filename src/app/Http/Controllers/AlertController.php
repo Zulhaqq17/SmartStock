@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Alert;
 use App\Services\AlertService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -17,11 +18,20 @@ class AlertController extends Controller
     {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $type = $request->query('type');
+        $selectedType = is_string($type) && isset(AlertService::TYPE_PRIORITY[$type]) ? $type : null;
+
+        $sort = $request->query('sort', 'priority');
+        $selectedSort = in_array($sort, ['priority', 'expiry', 'newest'], true) ? $sort : 'priority';
+
         return view('alerts.index', [
-            'alerts' => $this->alerts->getOpenAlerts(),
+            'alerts' => $this->alerts->getOpenAlerts($selectedType, $selectedSort),
+            'summary' => $this->alerts->getAlertSummary(),
             'forecasts' => $this->alerts->getLatestForecasts(),
+            'selectedType' => $selectedType,
+            'selectedSort' => $selectedSort,
         ]);
     }
 
