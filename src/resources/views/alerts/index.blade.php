@@ -18,6 +18,18 @@
         'predicted_spoilage' => 'Predicted spoilage',
         'reorder_suggested' => 'Reorder suggested',
     ];
+    $priorityMeta = [
+        'expired' => ['label' => 'P1 · Critical', 'badge' => 'text-bg-danger'],
+        'near_expiry' => ['label' => 'P2 · High', 'badge' => 'text-bg-warning'],
+        'low_stock' => ['label' => 'P3 · Medium', 'badge' => 'text-bg-info'],
+        'predicted_spoilage' => ['label' => 'P4 · AI Warning', 'badge' => 'text-bg-secondary'],
+        'reorder_suggested' => ['label' => 'P5 · AI Info', 'badge' => 'text-bg-primary'],
+    ];
+    $sortLabels = [
+        'priority' => 'Priority',
+        'expiry' => 'Earliest expiry',
+        'newest' => 'Newest',
+    ];
     $aiTypes = ['predicted_spoilage', 'reorder_suggested'];
 @endphp
 
@@ -29,14 +41,72 @@
     </form>
 </div>
 
+{{-- Overall alert summary --}}
+<div class="row g-2 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ route('alerts.index', ['sort' => $selectedSort]) }}" class="text-decoration-none">
+            <div class="card h-100 {{ $selectedType === null ? 'border-dark border-2' : '' }}">
+                <div class="card-body py-2 px-3">
+                    <div class="text-muted small">Overall Open</div>
+                    <div class="fs-4 fw-bold text-dark">{{ $summary['total'] }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    @foreach ($label as $typeKey => $typeLabel)
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="{{ route('alerts.index', ['type' => $typeKey, 'sort' => $selectedSort]) }}" class="text-decoration-none">
+                <div class="card h-100 {{ $selectedType === $typeKey ? 'border-primary border-2' : '' }}">
+                    <div class="card-body py-2 px-3">
+                        <div class="text-muted small text-truncate">{{ $typeLabel }}</div>
+                        <div class="d-flex align-items-center justify-content-between mt-1">
+                            <span class="fs-4 fw-bold text-dark">{{ $summary['by_type'][$typeKey] ?? 0 }}</span>
+                            <span class="badge {{ $badge[$typeKey] }}">&nbsp;</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    @endforeach
+</div>
+
+{{-- Type filter & sort controls --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group flex-wrap" role="group" aria-label="Filter alerts by type">
+        <a href="{{ route('alerts.index', ['sort' => $selectedSort]) }}"
+           class="btn btn-sm {{ $selectedType === null ? 'btn-dark' : 'btn-outline-dark' }}">
+            All ({{ $summary['total'] }})
+        </a>
+        @foreach ($label as $typeKey => $typeLabel)
+            <a href="{{ route('alerts.index', ['type' => $typeKey, 'sort' => $selectedSort]) }}"
+               class="btn btn-sm {{ $selectedType === $typeKey ? 'btn-primary' : 'btn-outline-secondary' }}">
+                {{ $typeLabel }} ({{ $summary['by_type'][$typeKey] ?? 0 }})
+            </a>
+        @endforeach
+    </div>
+
+    <div class="btn-group" role="group" aria-label="Sort alerts">
+        @foreach ($sortLabels as $sortKey => $sortLabel)
+            <a href="{{ route('alerts.index', array_filter(['type' => $selectedType, 'sort' => $sortKey])) }}"
+               class="btn btn-sm {{ $selectedSort === $sortKey ? 'btn-secondary' : 'btn-outline-secondary' }}">
+                Sort: {{ $sortLabel }}
+            </a>
+        @endforeach
+    </div>
+</div>
+
 <div class="table-responsive mb-4">
     <table class="table table-bordered bg-white align-middle">
         <thead class="table-light">
-            <tr><th>Type</th><th>Product</th><th>Batch</th><th>Message</th><th>Raised</th><th></th></tr>
+            <tr><th>Priority</th><th>Type</th><th>Product</th><th>Batch</th><th>Message</th><th>Raised</th><th></th></tr>
         </thead>
         <tbody>
             @forelse ($alerts as $alert)
+                @php $prio = $priorityMeta[$alert->alert_type] ?? ['label' => 'Normal', 'badge' => 'text-bg-light']; @endphp
                 <tr>
+                    <td>
+                        <span class="badge {{ $prio['badge'] }}">{{ $prio['label'] }}</span>
+                    </td>
                     <td>
                         <span class="badge {{ $badge[$alert->alert_type] ?? 'text-bg-light' }}">{{ $label[$alert->alert_type] ?? $alert->alert_type }}</span>
                         @if (in_array($alert->alert_type, $aiTypes))
@@ -55,7 +125,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="text-center text-muted">No open alerts. Press "Run check".</td></tr>
+                <tr><td colspan="7" class="text-center text-muted">No open alerts{{ $selectedType ? ' for this type' : '' }}. Press "Run check".</td></tr>
             @endforelse
         </tbody>
     </table>
