@@ -23,6 +23,15 @@ class AlertService
     /** Decision: stock inside expired batches cannot be used, so it does not count toward "low stock". */
     private const EXCLUDE_EXPIRED_FROM_STOCK = true;
 
+    /** Lower number = higher urgency when sorting alerts by priority. */
+    public const TYPE_PRIORITY = [
+        Alert::EXPIRED => 1,
+        Alert::NEAR_EXPIRY => 2,
+        Alert::LOW_STOCK => 3,
+        Alert::PREDICTED_SPOILAGE => 4,
+        Alert::REORDER_SUGGESTED => 5,
+    ];
+
     // ------------------------------------------------------------------ flowchart: rule-based part
 
     /** Flowchart: "Load active batches, sorted by earliest expiry" (batches without an expiry date go last). */
@@ -166,13 +175,48 @@ class AlertService
         return $created;
     }
 
-    /** Unresolved alerts, newest first. */
-    public function getOpenAlerts(): Collection
+    /** Unresolved alerts, filtered by optional type and sorted by priority (default), expiry, or newest. */
+    public function getOpenAlerts(?string $type = null, string $sort = 'priority'): Collection
     {
-        return Alert::with(['product', 'batch'])
+        $alerts = Alert::with(['product', 'batch'])
             ->where('is_resolved', false)
-            ->latest()
+            ->when($type && isset(self::TYPE_PRIORITY[$type]), fn ($q) => $q->where('alert_type', $type))
             ->get();
+
+        $sorted = match ($sort) {
+            'newest' => $alerts->sortByDesc(fn (Alert $a) => $a->created_at?->timestamp ?? 0),
+            'expiry' => $alerts->sortBy(fn (Alert $a) => [
+                $a->batch?->expiry_date?->timestamp ?? PHP_INT_MAX,
+                self::TYPE_PRIORITY[$a->alert_type] ?? 99,
+                -($a->created_at?->timestamp ?? 0),
+            ]),
+            default => $alerts->sortBy(fn (Alert $a) => [
+                self::TYPE_PRIORITY[$a->alert_type] ?? 99,
+                $a->batch?->expiry_date?->timestamp ?? PHP_INT_MAX,
+                -($a->created_at?->timestamp ?? 0),
+            ]),
+        };
+
+        return $sorted->values();
+    }
+
+    /** Overall open alert counts (total + breakdown by alert type). */
+    public function getAlertSummary(): array
+    {
+        $counts = Alert::where('is_resolved', false)
+            ->selectRaw('alert_type, COUNT(*) AS total')
+            ->groupBy('alert_type')
+            ->pluck('total', 'alert_type');
+
+        $byType = [];
+        foreach (array_keys(self::TYPE_PRIORITY) as $type) {
+            $byType[$type] = (int) ($counts[$type] ?? 0);
+        }
+
+        return [
+            'total' => array_sum($byType),
+            'by_type' => $byType,
+        ];
     }
 
     public function resolveAlert(Alert $alert): bool
