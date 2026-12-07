@@ -20,7 +20,7 @@
 </div>
 </div>
 <div class = "col-xl-3 col-md-6">
-    <div class = "card bg-warning text-darl mb-4">
+    <div class = "card bg-warning text-white mb-4">
         <div class = "card-body">Low Stock Items</div>
         <div class = "card-footer d-flex align-items-center justify-content-between">
             <span class = "fs-4 fw-bold">{{ $summary['low_stock_count']}}</span>
@@ -30,7 +30,7 @@
 <div class = "col-xl-3 col-md-6">
     <div class = "card bg-danger text-white mb-4">
         <div class = "card-body">Expiring Batches (30 Days) </div>
-        <div = class "card-footer d-flex align-items-center justify-content-between">
+        <div class = "card-footer d-flex align-items-center justify-content-between">
             <span class = "fs-4 fw-bold">{{ $summary['expiring_batches']}}</span>
 </div>
 </div>
