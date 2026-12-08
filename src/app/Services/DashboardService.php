@@ -66,4 +66,45 @@ class DashboardService
 
         return $query->get();
     }
+
+    public function getChartData(int $days = 14): array{
+        $startDate = now()->subDays($days -1)->startOfDay();
+
+        $transactions = StockTransaction::where('transaction_date', '>=', $startDate)
+            ->orderBy('transaction_date')
+            ->get()
+            ->groupBy(fn ($tx) => $tx->transaction_date?->format('Y-m-d') ?? 'Unknown');
+        
+        $labels = [];
+        $stockIn = [];
+        $stockOut = [];
+
+        for ($i = $days -1; $i >=0; $i--){
+            $dateKey = now()->subDays($i)->format('Y-m-d');
+            $dayTx = $transactions->get($dateKey, collect());
+
+            $labels[] = now()->subDays($i)->format('d M');
+            $stockIn[] = round((float) $dayTx->where ('quantity_changed', '>', 0)->sum('quantity_changed'), 2);
+            $stockOut[] = round(abs((float) $dayTx->where('quantity_changed', '<', 0)->sum('quantity_changed')), 2);
+
+        }
+
+        $batchStatuses = Batch::selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        
+        return [
+            'movement_labels' => $labels,
+            'stock_in' => $stockIn,
+            'stock_out' => $stockOut,
+            'batch_status_labels' => ['Active', 'Near Expiry', 'Expired', 'Depleted', 'Deactivated'],
+            'batch_status_counts' => [
+                (int) ($batchStatuses['active'] ?? 0),
+                (int) ($batchStatuses['near_expiry'] ?? 0),
+                (int) ($batchStatuses['expired'] ?? 0),
+                (int) ($batchStatuses['depleted'] ?? 0),
+                (int) ($batchStatuses['deactivated'] ?? 0),
+            ],
+        ];
+    }
 }
