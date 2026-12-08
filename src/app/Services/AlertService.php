@@ -94,6 +94,15 @@ class AlertService
         return $alert->wasRecentlyCreated;
     }
 
+    /** Auto-resolve open alerts of a given type for a product when the condition no longer applies. */
+    private function resolveAlertsForProduct(string $type, int $productId): void
+    {
+        Alert::where('alert_type', $type)
+            ->where('product_id', $productId)
+            ->where('is_resolved', false)
+            ->update(['is_resolved' => true, 'resolved_at' => now()]);
+    }
+
     /** Flowchart: "Check stock level: total quantity vs minimum". Returns how many new alerts were created. */
     public function checkLowStock(): int
     {
@@ -112,6 +121,7 @@ class AlertService
         foreach (Product::where('is_active', true)->get() as $product) {
             $min = (float) $product->min_stock_level;
             if ($min <= 0) {
+                $this->resolveAlertsForProduct(Alert::LOW_STOCK, $product->id);
                 continue;   // no minimum set for this product
             }
 
@@ -120,9 +130,11 @@ class AlertService
             if ($total <= $min) {
                 $message = "{$product->product_name} is low: {$total} {$product->unit_of_measure} usable stock "
                     ."(minimum {$min}).";
-                if ($this->createAlertIfNew(Alert::LOW_STOCK, $product->id, null, $message)) {
+                if ($this->createAlertIfNew(Alert::LOW_STOCK, $product->id, null, $message, true)) {
                     $created++;
                 }
+            } else {
+                $this->resolveAlertsForProduct(Alert::LOW_STOCK, $product->id);
             }
         }
 
@@ -285,6 +297,8 @@ class AlertService
                 if ($this->createAlertIfNew(Alert::PREDICTED_SPOILAGE, $product->id, null, $msg, true)) {
                     $counts['predicted_spoilage']++;
                 }
+            } else {
+                $this->resolveAlertsForProduct(Alert::PREDICTED_SPOILAGE, $product->id);
             }
 
             if ($forecast['recommended_reorder_qty'] > 0) {
@@ -294,6 +308,8 @@ class AlertService
                 if ($this->createAlertIfNew(Alert::REORDER_SUGGESTED, $product->id, null, $msg, true)) {
                     $counts['reorder_suggested']++;
                 }
+            } else {
+                $this->resolveAlertsForProduct(Alert::REORDER_SUGGESTED, $product->id);
             }
         }
 
