@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\StockEntryController;
@@ -34,9 +36,15 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware($managerOnly)->group(function () {
-    Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
-    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::resource('users', UserController::class)->except(['show', 'destroy']);
+    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])
+        ->whereNumber('user')->name('users.toggle');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
 // ---------------- Module 6: Dashboard and reports ----------------
@@ -50,13 +58,18 @@ Route::middleware($managerOrWarehouse)->group(function () {
 // ---------------- Module 2: Inventory and products ----------------
 Route::middleware('auth')->group(function () {
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    // whereNumber stops "/inventory/create" from being read as a product id
+    Route::get('/inventory/{product}', [InventoryController::class, 'show'])->whereNumber('product')->name('inventory.show');
 });
 Route::middleware($managerOrWarehouse)->group(function () {
     Route::get('/inventory/create', [InventoryController::class, 'create'])->name('inventory.create');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
-    Route::get('/inventory/{product}/edit', [InventoryController::class, 'edit'])->name('inventory.edit');
-    Route::put('/inventory/{product}', [InventoryController::class, 'update'])->name('inventory.update');
-    Route::delete('/inventory/{product}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
+    Route::get('/inventory/{product}/edit', [InventoryController::class, 'edit'])->whereNumber('product')->name('inventory.edit');
+    Route::put('/inventory/{product}', [InventoryController::class, 'update'])->whereNumber('product')->name('inventory.update');
+    Route::delete('/inventory/{product}', [InventoryController::class, 'destroy'])->whereNumber('product')->name('inventory.destroy');
+
+    // Categories: creates categories.index/create/store/edit/update/destroy
+    Route::resource('categories', CategoryController::class)->except(['show']);
 });
 
 // ---------------- Module 3: Stock entry and batches ----------------
@@ -66,6 +79,10 @@ Route::middleware($managerOrWarehouse)->group(function () {
     Route::post('/stock-entry', [StockEntryController::class, 'store'])->name('stock_entry.store');
     Route::get('/stock-entry/import', [StockEntryController::class, 'importForm'])->name('stock_entry.import');
     Route::post('/stock-entry/import', [StockEntryController::class, 'import'])->name('stock_entry.import.store');
+    Route::get('/stock-entry/{batch}/edit', [StockEntryController::class, 'edit'])->name('stock_entry.edit');
+    Route::put('/stock-entry/{batch}', [StockEntryController::class, 'update'])->name('stock_entry.update');
+    Route::patch('/stock-entry/{batch}/deactivate', [StockEntryController::class, 'deactivate'])->name('stock_entry.deactivate');
+    Route::patch('/stock-entry/{batch}/reactivate', [StockEntryController::class, 'reactivate'])->name('stock_entry.reactivate');
 });
 
 // ---------------- Module 4: Stock movement ----------------
