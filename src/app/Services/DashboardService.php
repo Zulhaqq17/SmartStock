@@ -93,6 +93,8 @@ class DashboardService
             ->groupBy('status')
             ->pluck('total', 'status');
         
+        $alertData = $this->getAlertChartData();
+        
         return [
             'movement_labels' => $labels,
             'stock_in' => $stockIn,
@@ -105,6 +107,40 @@ class DashboardService
                 (int) ($batchStatuses['depleted'] ?? 0),
                 (int) ($batchStatuses['deactivated'] ?? 0),
             ],
+            'alert_labels' => $alertData['labels'],
+            'alert_counts' => $alertData['counts'],
+        ];
+    }
+
+    private function getAlertChartData(): array
+    {
+        $alerts = Alert::all();
+
+        if ($alerts->isEmpty()){
+            return [
+                'labels' => ['No Alerts'],
+                'counts' => [0],
+            ];
+        }
+
+        $first = $alerts->first();
+
+        if (isset($first->alert_type)) {
+            $grouped = $alerts->groupBy('alert_type')->map->count();
+        } elseif (isset($first->type)) {
+            $grouped = $alerts->groupBy('type')->map->count();
+        } elseif (isset($first->status)) {
+            $grouped = $alerts->groupBy('status')->map->count();
+        } else {
+            return [
+                'labels' => ['Total Alerts'],
+                'counts' => [$alerts->count()],
+            ];
+        }
+
+        return [
+            'labels' => $grouped->keys()->map(fn ($k) => ucfirst(str_replace('_', ' ', (string) $k)))->values()->all(),
+            'counts' => $grouped->values()->map(fn ($v) => (int) $v)->all(),
         ];
     }
 }

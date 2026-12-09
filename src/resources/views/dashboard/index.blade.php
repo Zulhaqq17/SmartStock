@@ -55,6 +55,14 @@
                 </div>
             </div>
         </div>
+        <div class="col-xl-5">
+            <div class="card h-100">
+                <div class="card-header">Alert Overview</div>
+                <div class="card-body">
+                    <canvas id="alertsChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Data Tables Row -->
@@ -171,5 +179,33 @@
             }
         }
     });
+
+    const alertsCanvas = document.getElementById('alertsChart');
+    if (alertsCanvas) {
+        new Chart(alertsCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: chartData.alert_labels ?? ['No Alerts'],
+                datasets: [{
+                    data: chartData.alert_counts ?? [0],
+                    backgroundColor: [
+                        'rgba(220, 53, 69, 0.8)',
+                        'rgba(255, 193, 7, 0.8)',
+                        'rgba(25, 135, 84, 0.8)',
+                        'rgba(13, 110, 253, 0.8)',
+                        'rgba(108, 117, 125, 0.8)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
 </script>
 @endpush
