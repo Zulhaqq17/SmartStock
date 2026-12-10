@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Trust reverse-proxy headers (e.g. Cloudflare Tunnel) so HTTPS URLs are generated correctly.
+        $middleware->trustProxies(at: '*');
         // runs after the session starts, so the logged-in user is available
         $middleware->appendToGroup('web', EnsureUserIsActive::class);
     })

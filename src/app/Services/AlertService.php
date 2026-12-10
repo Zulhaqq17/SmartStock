@@ -298,7 +298,7 @@ class AlertService
                     $counts['predicted_spoilage']++;
                 }
             } else {
-                $this->resolveAlertsForProduct(Alert::PREDICTED_SPOILAGE, $product->id);
+                $this->resolveAlertsForProduct(Alert::PREDICTED_SPOILAGE, $product->id); // resolve when condition not applied
             }
 
             if ($forecast['recommended_reorder_qty'] > 0) {
