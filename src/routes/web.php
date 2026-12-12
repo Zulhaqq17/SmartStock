@@ -54,6 +54,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware($managerOrWarehouse)->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
 });
+Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
 
 // ---------------- Module 2: Inventory and products ----------------
 Route::middleware('auth')->group(function () {
