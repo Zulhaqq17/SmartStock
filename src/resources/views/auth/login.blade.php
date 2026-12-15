@@ -39,6 +39,16 @@
         .erp-brand-panel {
             flex: 0 0 46%;
             background-color: var(--erp-coffee);
+            background-image:
+                linear-gradient(
+                    160deg,
+                    rgba(42, 24, 13, 0.84) 0%,
+                    rgba(59, 35, 20, 0.78) 55%,
+                    rgba(42, 24, 13, 0.90) 100%
+                ),
+                url("{{ asset('images/bakery-warehouse.jpg') }}");
+            background-size: cover;
+            background-position: center;
             color: var(--erp-white);
             padding: 3rem 3.5rem;
             display: flex;
@@ -55,8 +65,8 @@
             position: absolute;
             inset: 0;
             background-image:
-                linear-gradient(to right, rgba(234, 219, 200, 0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(234, 219, 200, 0.05) 1px, transparent 1px);
+                linear-gradient(to right, rgba(234, 219, 200, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(234, 219, 200, 0.04) 1px, transparent 1px);
             background-size: 48px 48px;
             pointer-events: none;
         }
@@ -461,8 +471,7 @@
             @endif
 
             <p class="text-center small mt-3 mb-0" style="color: var(--erp-coffee-muted);">
-                Authorized personnel only &middot; SmartStock ERP
-            </p>
+                Authorized personnel only
         </div>
     </main>
 </div>
