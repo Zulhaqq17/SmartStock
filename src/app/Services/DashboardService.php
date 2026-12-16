@@ -66,4 +66,81 @@ class DashboardService
 
         return $query->get();
     }
+
+    public function getChartData(int $days = 14): array{
+        $startDate = now()->subDays($days -1)->startOfDay();
+
+        $transactions = StockTransaction::where('transaction_date', '>=', $startDate)
+            ->orderBy('transaction_date')
+            ->get()
+            ->groupBy(fn ($tx) => $tx->transaction_date?->format('Y-m-d') ?? 'Unknown');
+        
+        $labels = [];
+        $stockIn = [];
+        $stockOut = [];
+
+        for ($i = $days -1; $i >=0; $i--){
+            $dateKey = now()->subDays($i)->format('Y-m-d');
+            $dayTx = $transactions->get($dateKey, collect());
+
+            $labels[] = now()->subDays($i)->format('d M');
+            $stockIn[] = round((float) $dayTx->where ('quantity_changed', '>', 0)->sum('quantity_changed'), 2);
+            $stockOut[] = round(abs((float) $dayTx->where('quantity_changed', '<', 0)->sum('quantity_changed')), 2);
+
+        }
+
+        $batchStatuses = Batch::selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        
+        $alertData = $this->getAlertChartData();
+        
+        return [
+            'movement_labels' => $labels,
+            'stock_in' => $stockIn,
+            'stock_out' => $stockOut,
+            'batch_status_labels' => ['Active', 'Near Expiry', 'Expired', 'Depleted', 'Deactivated'],
+            'batch_status_counts' => [
+                (int) ($batchStatuses['active'] ?? 0),
+                (int) ($batchStatuses['near_expiry'] ?? 0),
+                (int) ($batchStatuses['expired'] ?? 0),
+                (int) ($batchStatuses['depleted'] ?? 0),
+                (int) ($batchStatuses['deactivated'] ?? 0),
+            ],
+            'alert_labels' => $alertData['labels'],
+            'alert_counts' => $alertData['counts'],
+        ];
+    }
+
+    private function getAlertChartData(): array
+    {
+        $alerts = Alert::all();
+
+        if ($alerts->isEmpty()){
+            return [
+                'labels' => ['No Alerts'],
+                'counts' => [0],
+            ];
+        }
+
+        $first = $alerts->first();
+
+        if (isset($first->alert_type)) {
+            $grouped = $alerts->groupBy('alert_type')->map->count();
+        } elseif (isset($first->type)) {
+            $grouped = $alerts->groupBy('type')->map->count();
+        } elseif (isset($first->status)) {
+            $grouped = $alerts->groupBy('status')->map->count();
+        } else {
+            return [
+                'labels' => ['Total Alerts'],
+                'counts' => [$alerts->count()],
+            ];
+        }
+
+        return [
+            'labels' => $grouped->keys()->map(fn ($k) => ucfirst(str_replace('_', ' ', (string) $k)))->values()->all(),
+            'counts' => $grouped->values()->map(fn ($v) => (int) $v)->all(),
+        ];
+    }
 }

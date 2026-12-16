@@ -23,6 +23,7 @@ class DashboardController extends Controller
             'lowStockItems' => $this->dashboard->getLowStockItems(),
             'expiringBatches' => $this->dashboard->getExpiringBatches(),
             'recentMovements' => $this->dashboard->getRecentMovements(),
+            'chartData' => $this->dashboard->getChartData(),
         ]);
     }
 
@@ -30,4 +31,5 @@ class DashboardController extends Controller
     {
         return view('dashboard.reports', ['rows' => $this->dashboard->getInventoryReportData()]);
     }
+
 }

@@ -10,6 +10,7 @@ use App\Http\Controllers\StockEntryController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Controllers\ReportController;
 use App\Models\Role;
 use Illuminate\Support\Facades\Route;
 
@@ -51,8 +52,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 Route::middleware($managerOrWarehouse)->group(function () {
-    Route::get('/reports', [DashboardController::class, 'reports'])->name('reports');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports');
 });
+Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
 
 // ---------------- Module 2: Inventory and products ----------------
 Route::middleware('auth')->group(function () {
@@ -97,3 +100,4 @@ Route::middleware('auth')->group(function () {
     Route::post('/alerts/run', [AlertController::class, 'run'])->name('alerts.run');
     Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');
 });
+
