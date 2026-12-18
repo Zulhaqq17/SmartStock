@@ -28,11 +28,25 @@
                         <li class="nav-item"><a class="nav-link {{ request()->routeIs('stock_entry.*') ? 'active' : '' }}" href="{{ route('stock_entry.index') }}">Stock Entry</a></li>
                     @endif
 
+                    @if (auth()->user()->hasRole(\App\Models\Role::PRODUCTION))
+                        <li class="nav-item"><a class="nav-link {{ request()->routeIs('production.*') ? 'active' : '' }}" href="{{ route('production.today') }}">Today's Quota</a></li>
+                    @endif
+
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('stock_movement.*') ? 'active' : '' }}" href="{{ route('stock_movement.index') }}">Movements</a></li>
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('alerts.*') ? 'active' : '' }}" href="{{ route('alerts.index') }}">Alerts</a></li>
 
                     @if (auth()->user()->hasRole(\App\Models\Role::MANAGER, \App\Models\Role::WAREHOUSE))
                         <li class="nav-item"><a class="nav-link {{ request()->routeIs('reports') ? 'active' : '' }}" href="{{ route('reports') }}">Reports</a></li>
+                    @endif
+
+                    @if (auth()->user()->hasRole(\App\Models\Role::MANAGER))
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle {{ request()->routeIs('recipes.*', 'production_plans.*') ? 'active' : '' }}" href="#" data-bs-toggle="dropdown">Production</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{{ route('production_plans.index') }}">Daily quota</a></li>
+                                <li><a class="dropdown-item" href="{{ route('recipes.index') }}">Recipes</a></li>
+                            </ul>
+                        </li>
                     @endif
 
                     @if (auth()->user()->hasRole(\App\Models\Role::MANAGER))

@@ -15,6 +15,16 @@
     @endif
 </div>
 
+@if ($wasteToday->isNotEmpty())
+    <div class="alert alert-warning">
+        <strong>Wastage recorded today:</strong>
+        @foreach ($wasteToday as $w)
+            {{ $w->product_name }} {{ rtrim(rtrim(number_format((float) $w->qty, 2), '0'), '.') }} {{ $w->unit_of_measure }}@if (! $loop->last), @endif
+        @endforeach
+        <a href="{{ route('stock_movement.index', ['type' => 'wastage']) }}" class="alert-link ms-2">View details</a>
+    </div>
+@endif
+
 @php
     $today = now('Asia/Kuala_Lumpur')->toDateString();
     $last7Days = now('Asia/Kuala_Lumpur')->subDays(6)->toDateString();
@@ -107,6 +117,11 @@
                     Adjustment
                 </option>
 
+                <option value="wastage"
+                    @selected(request('type') === 'wastage')>
+                    Wastage
+                </option>
+
             </select>
         </div>
 
@@ -190,6 +205,9 @@
 
                         <td>
                             {{ ucfirst($transaction->transaction_type) }}
+                            @if ($transaction->production_plan_id)
+                                <span class="badge text-bg-light border">Quota</span>
+                            @endif
                         </td>
 
                         <td class="{{ (float) $transaction->quantity_changed < 0 ? 'text-danger' : 'text-success' }}">
@@ -205,7 +223,10 @@
                         </td>
 
                         <td>
-                            {{ $transaction->remarks ?? '—' }}
+                            @if ($transaction->waste_reason)
+                                <span class="badge text-bg-warning">{{ $transaction->waste_reason }}</span>
+                            @endif
+                            {{ $transaction->remarks ?? ($transaction->waste_reason ? '' : '—') }}
                         </td>
 
                     </tr>

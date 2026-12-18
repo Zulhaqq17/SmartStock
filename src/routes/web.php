@@ -9,6 +9,9 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\StockEntryController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\ProductionPlanController;
+use App\Http\Controllers\RecipeController;
+use App\Http\Controllers\ProductionUseController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Controllers\ReportController;
 use App\Models\Role;
@@ -25,6 +28,7 @@ use Illuminate\Support\Facades\Route;
 // Role groups (EnsureRole middleware). 'auth' = must be logged in.
 $managerOnly = ['auth', EnsureRole::class.':'.Role::MANAGER];
 $managerOrWarehouse = ['auth', EnsureRole::class.':'.Role::MANAGER.','.Role::WAREHOUSE];
+$productionOnly = ['auth', EnsureRole::class.':'.Role::PRODUCTION];
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
@@ -72,6 +76,25 @@ Route::middleware($managerOrWarehouse)->group(function () {
 
     // Categories: creates categories.index/create/store/edit/update/destroy
     Route::resource('categories', CategoryController::class)->except(['show']);
+});
+
+// ---------------- Module 2 sub-module: recipes and daily production quota (Manager) ----------------
+Route::middleware($managerOnly)->group(function () {
+    Route::resource('recipes', RecipeController::class)->except(['show']);
+
+    Route::get('/production-plans', [ProductionPlanController::class, 'index'])->name('production_plans.index');
+    Route::get('/production-plans/create', [ProductionPlanController::class, 'create'])->name('production_plans.create');
+    Route::post('/production-plans', [ProductionPlanController::class, 'store'])->name('production_plans.store');
+    Route::get('/production-plans/{plan}', [ProductionPlanController::class, 'show'])->whereNumber('plan')->name('production_plans.show');
+    Route::get('/production-plans/{plan}/edit', [ProductionPlanController::class, 'edit'])->whereNumber('plan')->name('production_plans.edit');
+    Route::put('/production-plans/{plan}', [ProductionPlanController::class, 'update'])->whereNumber('plan')->name('production_plans.update');
+    Route::delete('/production-plans/{plan}', [ProductionPlanController::class, 'destroy'])->whereNumber('plan')->name('production_plans.destroy');
+});
+
+// ---------------- Module 2 sub-module: Production Worker (today's quota) ----------------
+Route::middleware($productionOnly)->group(function () {
+    Route::get('/production/today', [ProductionUseController::class, 'today'])->name('production.today');
+    Route::post('/production/use', [ProductionUseController::class, 'use'])->name('production.use');
 });
 
 // ---------------- Module 3: Stock entry and batches ----------------

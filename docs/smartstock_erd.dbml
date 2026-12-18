@@ -67,10 +67,12 @@ Table stock_transactions {
   id bigint [pk, increment]
   batch_id bigint [not null]
   user_id bigint [not null]
-  transaction_type varchar(50) [not null, note: 'received, used, adjustment']
+  transaction_type varchar(50) [not null, note: 'received, used, adjustment, wastage']
   quantity_changed decimal(10,2) [not null, note: 'Signed: negative when stock is used']
   remarks text
   transaction_date timestamp [default: `now()`]
+  production_plan_id bigint [note: 'Set when stock is taken against a daily quota']
+  waste_reason varchar(30) [note: 'Only for transaction_type = wastage']
 }
 
 Table demand_forecasts {
@@ -101,6 +103,52 @@ Table alerts {
   }
 }
 
+Table recipes {
+  id bigint [pk, increment]
+  recipe_name varchar(150) [not null, unique]
+  output_unit varchar(30) [not null]
+  yield_quantity decimal(10,2) [not null, default: 1, note: 'Output of ONE run of the recipe']
+  notes text
+  is_active boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table recipe_items {
+  id bigint [pk, increment]
+  recipe_id bigint [not null]
+  product_id bigint [not null]
+  quantity_required decimal(10,2) [not null, note: 'Per yield_quantity']
+  created_at timestamp
+  updated_at timestamp
+
+  indexes { (recipe_id, product_id) [unique] }
+}
+
+Table production_plans {
+  id bigint [pk, increment]
+  recipe_id bigint [not null]
+  plan_date date [not null]
+  target_quantity decimal(10,2) [not null]
+  notes text
+  created_by bigint [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes { (recipe_id, plan_date) [unique] }
+}
+
+Table production_plan_items {
+  id bigint [pk, increment]
+  production_plan_id bigint [not null]
+  product_id bigint [not null]
+  allowed_quantity decimal(10,2) [not null, note: 'Snapshot when the quota was created']
+  created_at timestamp
+  updated_at timestamp
+
+  indexes { (production_plan_id, product_id) [unique] }
+}
+
 Ref: users.role_id > roles.id
 Ref: products.category_id > categories.id
 Ref: batches.product_id > products.id
@@ -109,3 +157,10 @@ Ref: stock_transactions.user_id > users.id
 Ref: demand_forecasts.product_id > products.id
 Ref: alerts.product_id > products.id
 Ref: alerts.batch_id > batches.id
+Ref: recipe_items.recipe_id > recipes.id
+Ref: recipe_items.product_id > products.id
+Ref: production_plans.recipe_id > recipes.id
+Ref: production_plans.created_by > users.id
+Ref: production_plan_items.production_plan_id > production_plans.id
+Ref: production_plan_items.product_id > products.id
+Ref: stock_transactions.production_plan_id > production_plans.id
