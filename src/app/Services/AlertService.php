@@ -75,11 +75,26 @@ class AlertService
 
     /**
      * Flowchart: "Raise alert". Creates the alert only if no unresolved alert of the same type,
-     * product and batch exists. With $refreshMessage the existing alert's text is updated instead
-     * (used for AI alerts, whose numbers change from run to run). Returns true if a NEW alert was created.
+     * product and batch exists. Batch alerts (expired / near_expiry) stay suppressed once resolved;
+     * product alerts (low_stock / AI) are snoozed for 24 hours after resolution so Run check
+     * does not immediately re-create them.
      */
     public function createAlertIfNew(string $type, int $productId, ?int $batchId, string $message, bool $refreshMessage = false): bool
     {
+        $baseQuery = Alert::where('alert_type', $type)
+            ->where('product_id', $productId)
+            ->where('batch_id', $batchId);
+
+        // If already acknowledged for this batch, do not re-create it on Run check.
+        if ($batchId !== null && (clone $baseQuery)->where('is_resolved', true)->exists()) {
+            return false;
+        }
+
+        // For product-level alerts (low_stock / AI), snooze for 24 hours after manual resolution.
+        if ($batchId === null && (clone $baseQuery)->where('is_resolved', true)->where('resolved_at', '>=', now()->subDay())->exists()) {
+            return false;
+        }
+
         $lookup = [
             'alert_type' => $type,
             'product_id' => $productId,
