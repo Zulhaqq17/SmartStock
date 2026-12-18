@@ -182,19 +182,23 @@
 
     const alertsCanvas = document.getElementById('alertsChart');
     if (alertsCanvas) {
+        const alertLabels = chartData.alert_labels ?? ['No Alerts'];
+        const alertColorMap = {
+            'Expired': '#dc3545',             // Red (danger)
+            'Near expiry': '#fd7e14',         // Orange (near expiry)
+            'Low stock': '#ffc107',           // Yellow (matches top Low Stock Items card)
+            'Predicted spoilage': '#6c757d',  // Grey (secondary)
+            'Reorder suggested': '#0d6efd',   // Blue (primary)
+            'No Alerts': '#adb5bd',
+        };
+
         new Chart(alertsCanvas, {
             type: 'doughnut',
             data: {
-                labels: chartData.alert_labels ?? ['No Alerts'],
+                labels: alertLabels,
                 datasets: [{
                     data: chartData.alert_counts ?? [0],
-                    backgroundColor: [
-                        'rgba(220, 53, 69, 0.8)',
-                        'rgba(255, 193, 7, 0.8)',
-                        'rgba(25, 135, 84, 0.8)',
-                        'rgba(13, 110, 253, 0.8)',
-                        'rgba(108, 117, 125, 0.8)'
-                    ]
+                    backgroundColor: alertLabels.map(label => alertColorMap[label] ?? '#6c757d')
                 }]
             },
             options: {
