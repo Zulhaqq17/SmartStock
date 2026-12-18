@@ -261,6 +261,15 @@
                 </li>
             @endif
 
+            @if (auth()->user()->hasRole(\App\Models\Role::PRODUCTION))
+                <li>
+                    <a class="erp-nav-link {{ request()->routeIs('production.*') ? 'active' : '' }}" href="{{ route('production.today') }}">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></svg>
+                        Today's Quota
+                    </a>
+                </li>
+            @endif
+
             <li>
                 <a class="erp-nav-link {{ request()->routeIs('stock_movement.*') ? 'active' : '' }}" href="{{ route('stock_movement.index') }}">
                     <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 11.5a.5.5 0 0 0 .5.5h11.793l-3.147 3.146a.5.5 0 0 0 .708.708l4-4a.5.5 0 0 0 0-.708l-4-4a.5.5 0 0 0-.708.708L13.293 11H1.5a.5.5 0 0 0-.5.5m14-7a.5.5 0 0 1-.5.5H2.707l3.147 3.146a.5.5 0 1 1-.708.708l-4-4a.5.5 0 0 1 0-.708l4-4a.5.5 0 1 1 .708.708L2.707 4H14.5a.5.5 0 0 1 .5.5"/></svg>
@@ -285,6 +294,18 @@
                     </a>
                 </li>
                 @if (auth()->user()->hasRole(\App\Models\Role::MANAGER))
+                    <li>
+                        <a class="erp-nav-link {{ request()->routeIs('production_plans.*') ? 'active' : '' }}" href="{{ route('production_plans.index') }}">
+                            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/></svg>
+                            Daily Quota
+                        </a>
+                    </li>
+                    <li>
+                        <a class="erp-nav-link {{ request()->routeIs('recipes.*') ? 'active' : '' }}" href="{{ route('recipes.index') }}">
+                            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492zM8 1.783C7.015.936 5.587.81 4.287.94c-1.514.153-3.042.672-3.994 1.105A.5.5 0 0 0 0 2.5v11a.5.5 0 0 0 .707.455c.882-.4 2.303-.881 3.68-1.02 1.409-.142 2.59.087 3.223.877a.5.5 0 0 0 .78 0c.633-.79 1.814-1.019 3.222-.877 1.378.139 2.8.62 3.681 1.02A.5.5 0 0 0 16 13.5v-11a.5.5 0 0 0-.293-.455c-.952-.433-2.48-.952-3.994-1.105C10.413.809 8.985.936 8 1.783"/></svg>
+                            Recipes
+                        </a>
+                    </li>
                     <li>
                         <a class="erp-nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
                             <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m-5.5 5a.5.5 0 0 1-.5-.5c0-1.2.6-2.2 1.5-2.8a4.5 4.5 0 0 0-1.5-.2C2.333 8.5 1 10 1 11.5s.5 1.5 1.5 1.5h3.522a1.5 1.5 0 0 1-.522-1M5.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg>
@@ -314,12 +335,17 @@
                     <li><a class="erp-nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Categories</a></li>
                     <li><a class="erp-nav-link {{ request()->routeIs('stock_entry.*') ? 'active' : '' }}" href="{{ route('stock_entry.index') }}">Stock Entry</a></li>
                 @endif
+                @if (auth()->user()->hasRole(\App\Models\Role::PRODUCTION))
+                    <li><a class="erp-nav-link {{ request()->routeIs('production.*') ? 'active' : '' }}" href="{{ route('production.today') }}">Today's Quota</a></li>
+                @endif
                 <li><a class="erp-nav-link {{ request()->routeIs('stock_movement.*') ? 'active' : '' }}" href="{{ route('stock_movement.index') }}">Movements</a></li>
                 <li><a class="erp-nav-link {{ request()->routeIs('alerts.*') ? 'active' : '' }}" href="{{ route('alerts.index') }}">Alerts</a></li>
                 @if (auth()->user()->hasRole(\App\Models\Role::MANAGER, \App\Models\Role::WAREHOUSE))
                     <li><a class="erp-nav-link {{ request()->routeIs('reports') ? 'active' : '' }}" href="{{ route('reports') }}">Reports</a></li>
                 @endif
                 @if (auth()->user()->hasRole(\App\Models\Role::MANAGER))
+                    <li><a class="erp-nav-link {{ request()->routeIs('production_plans.*') ? 'active' : '' }}" href="{{ route('production_plans.index') }}">Daily Quota</a></li>
+                    <li><a class="erp-nav-link {{ request()->routeIs('recipes.*') ? 'active' : '' }}" href="{{ route('recipes.index') }}">Recipes</a></li>
                     <li><a class="erp-nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">Users</a></li>
                 @endif
             </ul>

@@ -10,7 +10,8 @@ class StockTransaction extends Model
     public $timestamps = false;   // this table uses transaction_date instead of created_at/updated_at
 
     protected $fillable = [
-        'batch_id', 'user_id', 'transaction_type', 'quantity_changed', 'remarks', 'transaction_date',
+        'batch_id', 'production_plan_id', 'user_id', 'transaction_type', 'quantity_changed',
+        'remarks', 'waste_reason', 'transaction_date',
     ];
 
     protected function casts(): array
@@ -26,5 +27,10 @@ class StockTransaction extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(ProductionPlan::class, 'production_plan_id');
     }
 }

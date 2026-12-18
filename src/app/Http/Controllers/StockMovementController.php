@@ -21,7 +21,7 @@ class StockMovementController extends Controller
         $filters = $request->validate([
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
             'batch_id' => ['nullable', 'integer', 'exists:batches,id'],
-            'type' => ['nullable', Rule::in(['received', 'used', 'adjustment'])],
+            'type' => ['nullable', Rule::in(StockMovementService::TYPES)],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
         ]);
@@ -30,14 +30,19 @@ class StockMovementController extends Controller
             'transactions' => $this->movements->getHistory($filters),
             'products' => $this->movements->getProducts(),
             'filters' => $filters,
+            'wasteToday' => $request->user()->hasRole(Role::MANAGER)
+                ? $this->movements->getWastageToday()
+                : collect(),
         ]);
     }
 
     public function create(Request $request): View
     {
         $this->requireStaffRole($request);
+
         return view('stock_movement.create', [
             'batches' => $this->movements->getBatchOptions(),
+            'wasteReasons' => StockMovementService::WASTE_REASONS,
         ]);
     }
 
@@ -45,15 +50,23 @@ class StockMovementController extends Controller
     {
         $this->requireStaffRole($request);
 
+        $isWastage = $request->input('type') === 'wastage';
+
         $data = $request->validate([
             'batch_id' => ['required', 'integer', 'exists:batches,id'],
-            'type' => ['required', Rule::in(['received', 'used', 'adjustment'])],
+            'type' => ['required', Rule::in(StockMovementService::TYPES)],
             'quantity' => ['required', 'numeric', 'between:-99999999.99,99999999.99', 'decimal:0,2', 'not_in:0'],
-            'remarks' => ['nullable', 'string', 'max:1000'],
+            'waste_reason' => [Rule::requiredIf($isWastage), 'nullable', Rule::in(StockMovementService::WASTE_REASONS)],
+            'remarks' => [
+                Rule::requiredIf($isWastage && $request->input('waste_reason') === 'Other'),
+                'nullable', 'string', 'max:1000',
+            ],
+        ], [
+            'remarks.required' => 'Please describe what happened when the reason is "Other".',
         ]);
 
         if ($data['type'] !== 'adjustment' && (float) $data['quantity'] <= 0) {
-            return back()->withInput()->withErrors(['quantity' => 'Received/used quantity must be positive.']);
+            return back()->withInput()->withErrors(['quantity' => 'Received, used and wastage quantities must be positive.']);
         }
 
         $saved = $this->movements->recordMovement(
@@ -62,10 +75,11 @@ class StockMovementController extends Controller
             $data['type'],
             (float) $data['quantity'],
             $data['remarks'] ?? null,
+            $data['waste_reason'] ?? null,
         );
 
         if (! $saved) {
-            return back()->withInput()->with('error', 'Cannot record movement. Check quantity, available stock and expiry date.');
+            return back()->withInput()->with('error', 'Cannot record movement. Check quantity, available stock and expiry date (expired stock can only be recorded as wastage).');
         }
 
         return redirect()->route('stock_movement.index')->with('success', 'Stock movement recorded successfully.');
