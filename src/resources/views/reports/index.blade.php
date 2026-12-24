@@ -1,39 +1,41 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventory Reports - SmartStock</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        @media print {
-            .no-print {
-                display: none !important;
-            }
-            .tab-pane {
-                display: block !important;
-                opacity: 1 !important;
-            }
+@extends('layouts.app')
+
+@section('title', 'Inventory Reports')
+
+@push('styles')
+<style>
+    @media print {
+        .no-print,
+        .erp-sidebar,
+        .erp-topbar,
+        footer {
+            display: none !important;
         }
-    </style>
-</head>
-<body class="bg-light">
-<div class="container py-4">
+        .erp-main-wrap,
+        .erp-content {
+            padding: 0 !important;
+            background: #fff !important;
+        }
+        .tab-pane {
+            display: block !important;
+            opacity: 1 !important;
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+<div>
     {{-- Header --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 mb-0 fw-bold">Inventory Reports</h1>
-        <div class="d-flex gap-2 no-print">
-            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">
-                &larr; Back to Dashboard
-            </a>
-            <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">
-                Print Report
-            </button>
-        </div>
+        <h1 class="h3 mb-0 fw-bold">Inventory Reports</h1>
+        <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm no-print">
+            Print Report
+        </button>
     </div>
 
     {{-- Date Filter Form --}}
-    <form method="GET" href="{{ route('reports') }}" class="row g-3 align-items-end mb-4 no-print">
+    <form method="GET" action="{{ route('reports') }}" class="row g-3 align-items-end mb-4 no-print">
         <input type="hidden" name="type" id="activeReportType" value="{{ $type ?? 'movement' }}">
 
         <div class="col-md-3">
@@ -252,7 +254,9 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@endsection
+
+@push('scripts')
 <script>
 document.querySelectorAll('#reportTabs button[data-bs-toggle="tab"]').forEach((tab) => {
     tab.addEventListener('shown.bs.tab', (event) => {
@@ -269,5 +273,4 @@ document.querySelectorAll('#reportTabs button[data-bs-toggle="tab"]').forEach((t
     });
 });
 </script>
-</body>
-</html>
+@endpush
