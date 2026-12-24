@@ -27,14 +27,18 @@ class DashboardService
         ];
     }
 
-    /** TODO: products whose total stock <= min_stock_level. */
+    /** Active products whose usable (non-expired) stock <= min_stock_level (matches AlertService). */
     public function getLowStockItems(): Collection
     {
-        return Product::withSum('batches', 'current_quantity')
-        -> get()
-        ->filter(function ($product){
-            return $product->batches_sum_current_quantity <= $product->min_stock_level;
-        });
+        return Product::where('is_active', true)
+            ->where('min_stock_level', '>', 0)
+            ->withSum(['batches' => function ($query) {
+                $query->where(function ($q) {
+                    $q->whereNull('expiry_date')->orWhere('expiry_date', '>=', today()->toDateString());
+                });
+            }], 'current_quantity')
+            ->get()
+            ->filter(fn ($product) => (float) ($product->batches_sum_current_quantity ?? 0) <= (float) $product->min_stock_level);
     }
 
     /** TODO: batches expiring within $days days (and already expired), earliest first. */
@@ -114,7 +118,7 @@ class DashboardService
 
     private function getAlertChartData(): array
     {
-        $alerts = Alert::all();
+        $alerts = Alert::where('is_resolved', false)->get();
 
         if ($alerts->isEmpty()){
             return [
