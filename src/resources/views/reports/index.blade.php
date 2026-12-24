@@ -22,9 +22,14 @@
     {{-- Header --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h2 mb-0 fw-bold">Inventory Reports</h1>
-        <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm no-print">
-            Print Report
-        </button>
+        <div class="d-flex gap-2 no-print">
+            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                &larr; Back to Dashboard
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                Print Report
+            </button>
+        </div>
     </div>
 
     {{-- Date Filter Form --}}
