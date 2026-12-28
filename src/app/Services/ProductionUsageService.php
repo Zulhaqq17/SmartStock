@@ -8,7 +8,7 @@ use App\Models\StockTransaction;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
-/** MODULE 2 sub-module: floor worker takes stock under a daily quota (FEFO, restricted). */
+/** MODULE 2 sub-module: floor worker takes stock under a daily quota (FEFO, restricted) + Manager corrections. */
 class ProductionUsageService
 {
     /** "Today" in Malaysia time. Module 4 also displays Asia/Kuala_Lumpur. */
@@ -44,12 +44,14 @@ class ProductionUsageService
             $name = $item->product->product_name;
             $unit = $item->product->unit_of_measure;
 
-            $used = (float) DB::table('stock_transactions as st')
+            // net usage = used (negative) + corrections (signed), shown as a positive number
+            $net = (float) DB::table('stock_transactions as st')
                 ->join('batches as b', 'b.id', '=', 'st.batch_id')
                 ->where('st.production_plan_id', $plan->id)
-                ->where('st.transaction_type', 'used')
+                ->whereIn('st.transaction_type', ['used', 'correction'])
                 ->where('b.product_id', $productId)
-                ->sum(DB::raw('ABS(st.quantity_changed)'));
+                ->sum('st.quantity_changed');
+            $used = max(-$net, 0.0);
 
             $remaining = round((float) $item->allowed_quantity - $used, 2);
             if ($qty > $remaining + 0.00001) {
@@ -104,7 +106,78 @@ class ProductionUsageService
 
             return ['name' => $name, 'unit' => $unit, 'taken' => $taken, 'remaining' => max($remaining - $qty, 0)];
         });
+
         app(AlertService::class)->runAllChecks(); // same refresh Module 4 does after a movement
+
+        return $result;
+    }
+
+    /**
+     * Manager fixes a wrong "used" entry: $actual is the REAL quantity that was taken.
+     * Adds a linked 'correction' row (never edits the original) and adjusts the same batch.
+     *
+     * @return array{name:string, unit:string, effective:float, change:float}
+     */
+    public function correctEntry(int $planId, int $transactionId, float $actual, string $reason, int $userId): array
+    {
+        $actual = round($actual, 2);
+
+        $result = DB::transaction(function () use ($planId, $transactionId, $actual, $reason, $userId) {
+            $plan = ProductionPlan::whereKey($planId)->lockForUpdate()->firstOrFail();
+
+            $tx = StockTransaction::whereKey($transactionId)
+                ->where('production_plan_id', $plan->id)
+                ->where('transaction_type', 'used')
+                ->lockForUpdate()
+                ->first();
+            if (! $tx) {
+                throw new DomainException('That entry does not belong to this quota.');
+            }
+
+            // what the entry counts for right now (original + earlier corrections)
+            $already = (float) StockTransaction::where('corrects_transaction_id', $tx->id)->sum('quantity_changed');
+            $effective = round(-((float) $tx->quantity_changed + $already), 2);
+
+            $delta = round($actual - $effective, 2);   // positive = more was really taken
+            if (abs($delta) < 0.005) {
+                throw new DomainException('The quantity is already '.$this->fmt($effective).'. Nothing to correct.');
+            }
+
+            $batch = Batch::lockForUpdate()->findOrFail($tx->batch_id);
+            $change = -$delta;                          // stock movement: + returns stock, - takes more
+            $newQty = round((float) $batch->current_quantity + $change, 2);
+
+            if ($newQty < 0) {
+                throw new DomainException(
+                    "Batch {$batch->batch_number} has only ".$this->fmt((float) $batch->current_quantity).' left, so it cannot cover this correction.'
+                );
+            }
+            if ($newQty > 99999999.99) {
+                throw new DomainException('The resulting batch quantity is too large.');
+            }
+
+            $batch->update([
+                'current_quantity' => $newQty,
+                'status' => $newQty <= 0 ? 'depleted' : ($batch->status === 'depleted' ? 'active' : $batch->status),
+            ]);
+
+            StockTransaction::create([
+                'batch_id' => $batch->id,
+                'production_plan_id' => $plan->id,
+                'corrects_transaction_id' => $tx->id,
+                'user_id' => $userId,
+                'transaction_type' => 'correction',
+                'quantity_changed' => $change,
+                'remarks' => $reason,
+                'transaction_date' => now(),
+            ]);
+
+            $product = $batch->product;
+
+            return ['name' => $product->product_name, 'unit' => $product->unit_of_measure, 'effective' => $actual, 'change' => $change];
+        });
+
+        app(AlertService::class)->runAllChecks(); // stock changed, so refresh alerts
 
         return $result;
     }

@@ -9,6 +9,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Validation\Rule;
+use App\Models\StockTransaction;
+use App\Services\ProductionUsageService;
+use DomainException;
 
 /** MODULE 2 sub-module: daily production quota. Manager side. */
 class ProductionPlanController extends Controller
@@ -68,11 +71,34 @@ class ProductionPlanController extends Controller
         return redirect()->route('production_plans.show', $plan)->with('success', 'Daily quota created.');
     }
 
+    /** Manager fixes a wrongly keyed "taken" quantity (adds a linked correction, keeps the original). */
+    public function correct(Request $request, ProductionPlan $plan, StockTransaction $transaction, ProductionUsageService $usage): RedirectResponse
+    {
+        $data = $request->validate([
+            'actual_quantity' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        try {
+            $r = $usage->correctEntry($plan->id, $transaction->id, (float) $data['actual_quantity'], $data['reason'], (int) $request->user()->id);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $fmt = fn (float $n) => rtrim(rtrim(number_format(abs($n), 2), '0'), '.');
+
+        return back()->with('success', "{$r['name']} corrected to {$fmt($r['effective'])} {$r['unit']}. Stock ".($r['change'] > 0 ? 'returned' : 'deducted').": {$fmt($r['change'])} {$r['unit']}.");
+    }
+
     public function show(ProductionPlan $plan): View
     {
         $plan->load(['recipe', 'creator']);
 
-        return view('production.show', ['plan' => $plan, 'progress' => $this->plans->progress($plan)]);
+        return view('production.show', [
+            'plan' => $plan,
+            'progress' => $this->plans->progress($plan),
+            'entries' => $this->plans->entries($plan),
+        ]);
     }
 
     public function edit(ProductionPlan $plan): View|RedirectResponse

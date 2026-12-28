@@ -63,4 +63,89 @@
     </table>
 </div>
 <p class="small text-muted">"Not enough" means current stock is less than what is still allowed. Allowed amounts are saved when the quota is created, so later recipe edits do not change them.</p>
+
+<h2 class="h5 mt-4">Stock taken against this quota</h2>
+<div class="table-responsive">
+    <table class="table table-bordered align-middle bg-white">
+        <thead class="table-light">
+            <tr><th>Time</th><th>Ingredient</th><th>Batch</th><th>Taken by</th><th>Recorded</th><th>Actual</th><th style="width:1%"></th></tr>
+        </thead>
+        <tbody>
+            @forelse ($entries as $t)
+                @php $unit = $t->batch?->product?->unit_of_measure; @endphp
+                <tr>
+                    <td>{{ $t->transaction_date?->copy()->timezone('Asia/Kuala_Lumpur')->format('d M H:i') }}</td>
+                    <td>{{ $t->batch?->product?->product_name }}</td>
+                    <td>{{ $t->batch?->batch_number }}</td>
+                    <td>{{ $t->user?->name }}</td>
+                    <td>{{ $fmt(abs((float) $t->quantity_changed)) }} {{ $unit }}</td>
+                    <td>
+                        {{ $fmt($t->effective_qty) }} {{ $unit }}
+                        @if ($t->correction_rows->isNotEmpty())
+                            <span class="badge text-bg-warning">Corrected</span>
+                            @foreach ($t->correction_rows as $c)
+                                <div class="small text-muted">
+                                    {{ $c->user?->name }}: {{ (float) $c->quantity_changed > 0 ? '+' : '' }}{{ $fmt($c->quantity_changed) }} {{ $unit }} ({{ $c->remarks }})
+                                </div>
+                            @endforeach
+                        @endif
+                    </td>
+                    <td class="text-nowrap">
+                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                data-bs-toggle="modal" data-bs-target="#correctModal"
+                                data-action="{{ route('production_plans.correct', [$plan, $t]) }}"
+                                data-effective="{{ $t->effective_qty }}"
+                                data-label="{{ $t->batch?->product?->product_name }}, batch {{ $t->batch?->batch_number }} ({{ $unit }})">
+                            Correct
+                        </button>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="text-center text-muted">Nothing has been taken yet.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+<p class="small text-muted">Corrections never overwrite the original entry. They add a linked record with your reason, and the batch stock and quota percentage are adjusted.</p>
+
+<div class="modal fade" id="correctModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="POST" id="correctForm" class="modal-content">
+            @csrf
+            <div class="modal-header">
+                <h5 class="modal-title">Correct taken quantity</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3" id="correctLabel"></p>
+                <div class="mb-3">
+                    <label for="actual_quantity" class="form-label">Real quantity taken <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" min="0" name="actual_quantity" id="actual_quantity" class="form-control" required>
+                    <div class="form-text">Enter what was really taken. If it is lower, the difference returns to the same batch.</div>
+                </div>
+                <div class="mb-0">
+                    <label for="correct_reason" class="form-label">Reason <span class="text-danger">*</span></label>
+                    <textarea name="reason" id="correct_reason" rows="2" maxlength="500" class="form-control" required
+                              placeholder="e.g. Worker keyed 10 kg but only took 8 kg"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save correction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    document.getElementById('correctModal').addEventListener('show.bs.modal', function (e) {
+        const b = e.relatedTarget;
+        document.getElementById('correctForm').action = b.dataset.action;
+        document.getElementById('correctLabel').textContent = b.dataset.label;
+        document.getElementById('actual_quantity').value = b.dataset.effective;
+        document.getElementById('correct_reason').value = '';
+    });
+</script>
+@endpush
 @endsection

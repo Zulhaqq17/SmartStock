@@ -53,6 +53,12 @@
                     <td class="text-nowrap">
                         <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                         @unless ($user->is(auth()->user()))
+                            <form method="POST" action="{{ route('users.reset_password', $user) }}" class="d-inline"
+                                onsubmit="return confirm('Reset the password of {{ addslashes($user->name) }} to the default password? They must change it at next login.')">
+                                @csrf
+                                @method('PATCH')
+                                <button class="btn btn-sm btn-outline-warning">Reset password</button>
+                            </form>
                             <form method="POST" action="{{ route('users.toggle', $user) }}" class="d-inline"
                                   onsubmit="return confirm('{{ $user->is_active ? 'Deactivate' : 'Activate' }} {{ addslashes($user->name) }}?')">
                                 @csrf

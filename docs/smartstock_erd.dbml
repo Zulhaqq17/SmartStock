@@ -22,6 +22,7 @@ Table users {
   remember_token varchar(100)
   created_at timestamp
   updated_at timestamp
+  must_change_password boolean [not null, default: false]
 }
 
 Table categories {
@@ -67,12 +68,13 @@ Table stock_transactions {
   id bigint [pk, increment]
   batch_id bigint [not null]
   user_id bigint [not null]
-  transaction_type varchar(50) [not null, note: 'received, used, adjustment, wastage']
+  transaction_type varchar(50) [not null, note: 'received, used, adjustment, wastage, correction']
   quantity_changed decimal(10,2) [not null, note: 'Signed: negative when stock is used']
   remarks text
   transaction_date timestamp [default: `now()`]
   production_plan_id bigint [note: 'Set when stock is taken against a daily quota']
   waste_reason varchar(30) [note: 'Only for transaction_type = wastage']
+  corrects_transaction_id bigint [note: 'For correction rows: the used row being fixed']
 }
 
 Table demand_forecasts {
@@ -164,3 +166,4 @@ Ref: production_plans.created_by > users.id
 Ref: production_plan_items.production_plan_id > production_plans.id
 Ref: production_plan_items.product_id > products.id
 Ref: stock_transactions.production_plan_id > production_plans.id
+Ref: stock_transactions.corrects_transaction_id > stock_transactions.id

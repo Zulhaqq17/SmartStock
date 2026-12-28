@@ -18,6 +18,9 @@ class StockMovementService
 {
     public const TYPES = ['received', 'used', 'adjustment', 'wastage'];
 
+    /** Types shown in history filters. 'correction' is created only by the Manager on a quota. */
+    public const FILTER_TYPES = ['received', 'used', 'adjustment', 'wastage', 'correction'];
+
     public const WASTE_REASONS = ['Spoiled', 'Expired', 'Damaged', 'Spilled', 'Contaminated', 'Other'];
 
     /**

@@ -41,8 +41,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 Route::middleware($managerOnly)->group(function () {
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
-    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])
-        ->whereNumber('user')->name('users.toggle');
+    Route::patch('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->whereNumber('user')->name('users.toggle');
+    Route::patch('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset_password');
 });
 
 Route::middleware('auth')->group(function () {
@@ -89,6 +89,7 @@ Route::middleware($managerOnly)->group(function () {
     Route::get('/production-plans/{plan}/edit', [ProductionPlanController::class, 'edit'])->whereNumber('plan')->name('production_plans.edit');
     Route::put('/production-plans/{plan}', [ProductionPlanController::class, 'update'])->whereNumber('plan')->name('production_plans.update');
     Route::delete('/production-plans/{plan}', [ProductionPlanController::class, 'destroy'])->whereNumber('plan')->name('production_plans.destroy');
+    Route::post('/production-plans/{plan}/entries/{transaction}/correct', [ProductionPlanController::class, 'correct'])->whereNumber(['plan', 'transaction'])->name('production_plans.correct');
 });
 
 // ---------------- Module 2 sub-module: Production Worker (today's quota) ----------------

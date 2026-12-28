@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ProductionPlan;
 use App\Models\Recipe;
+use App\Models\StockTransaction;
 use Illuminate\Support\Facades\DB;
 
 class ProductionPlanService
@@ -47,17 +48,38 @@ class ProductionPlanService
         });
     }
 
-    /** [product_id => quantity used] from "used" stock transactions linked to this plan. */
+    /** [product_id => net quantity used] = "used" rows plus Manager corrections for this plan. */
     public function usageByProduct(ProductionPlan $plan): array
     {
         return DB::table('stock_transactions as st')
             ->join('batches as b', 'b.id', '=', 'st.batch_id')
             ->where('st.production_plan_id', $plan->id)
-            ->where('st.transaction_type', 'used')
+            ->whereIn('st.transaction_type', ['used', 'correction'])
             ->groupBy('b.product_id')
-            ->selectRaw('b.product_id, SUM(ABS(st.quantity_changed)) as used')
+            ->selectRaw('b.product_id, GREATEST(-SUM(st.quantity_changed), 0) as used')
             ->pluck('used', 'product_id')
             ->all();
+    }
+
+    /** "Used" entries of a plan, each with its real quantity after corrections and the correction rows. */
+    public function entries(ProductionPlan $plan): \Illuminate\Support\Collection
+    {
+        $rows = StockTransaction::with(['batch.product', 'user'])
+            ->where('production_plan_id', $plan->id)
+            ->whereIn('transaction_type', ['used', 'correction'])
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get();
+
+        $corrections = $rows->where('transaction_type', 'correction')->groupBy('corrects_transaction_id');
+
+        return $rows->where('transaction_type', 'used')->map(function ($t) use ($corrections) {
+            $mine = $corrections->get($t->id, collect());
+            $t->correction_rows = $mine;
+            $t->effective_qty = round(-((float) $t->quantity_changed + (float) $mine->sum('quantity_changed')), 2);
+
+            return $t;
+        })->values();
     }
 
     /** Per-ingredient rows plus the overall percentage, for the manager UI (and later the worker UI). */

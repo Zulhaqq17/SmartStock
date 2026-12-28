@@ -82,7 +82,10 @@
                         <td>{{ $t->transaction_date?->copy()->timezone('Asia/Kuala_Lumpur')->format('H:i') }}</td>
                         <td>{{ $t->batch?->product?->product_name }}</td>
                         <td>{{ $t->batch?->batch_number }}</td>
-                        <td class="text-danger">{{ $fmt($t->quantity_changed) }} {{ $t->batch?->product?->unit_of_measure }}</td>
+                        <td class="{{ (float) $t->quantity_changed < 0 ? 'text-danger' : 'text-success' }}">
+                            {{ $fmt($t->quantity_changed) }} {{ $t->batch?->product?->unit_of_measure }}
+                            @if ($t->transaction_type === 'correction') <span class="badge text-bg-light border">Corrected by Manager</span> @endif
+                        </td>
                         <td>{{ $t->user?->name }}</td>
                     </tr>
                 @endforeach

@@ -21,7 +21,7 @@ class StockMovementController extends Controller
         $filters = $request->validate([
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
             'batch_id' => ['nullable', 'integer', 'exists:batches,id'],
-            'type' => ['nullable', Rule::in(StockMovementService::TYPES)],
+            'type' => ['nullable', Rule::in(StockMovementService::FILTER_TYPES)],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
         ]);

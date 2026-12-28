@@ -31,7 +31,12 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::min(8), 'different:current_password'],
         ]);
 
-        $request->user()->update(['password' => $data['password']]); // hashed by the model cast
+        // $request->user()->update(['password' => $data['password']]); // hashed by the model cast
+
+        $request->user()->update([
+            'password' => $data['password'],      // hashed by the model cast
+            'must_change_password' => false,
+        ]);
 
         return back()->with('success', 'Password changed.');
     }

@@ -11,7 +11,7 @@ class StockTransaction extends Model
 
     protected $fillable = [
         'batch_id', 'production_plan_id', 'user_id', 'transaction_type', 'quantity_changed',
-        'remarks', 'waste_reason', 'transaction_date',
+        'remarks', 'waste_reason', 'transaction_date', 'corrects_transaction_id',
     ];
 
     protected function casts(): array

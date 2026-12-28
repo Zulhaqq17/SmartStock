@@ -9,12 +9,34 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * MODULE 1: User account management (Manager only, enforced in routes/web.php)
  */
 class UserController extends Controller
 {
+    private const RESET_PASSWORD = 'password';
+
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        if ($user->is($request->user())) {
+            return back()->with('error', 'Use "My profile" to change your own password.');
+        }
+
+        $user->forceFill([
+            'password' => self::RESET_PASSWORD,   // hashed by the model cast
+            'must_change_password' => true,
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        // log the user out of any open session (works when sessions are stored in the database)
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+
+        return back()->with('success', "Password for {$user->name} was reset to \"".self::RESET_PASSWORD.'". They must change it at their next login.');
+    }
+    
     public function index(Request $request): View
     {
         $status = $request->query('status');

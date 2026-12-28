@@ -122,6 +122,11 @@
                     Wastage
                 </option>
 
+                <option value="correction"
+                    @selected(request('type') === 'correction')>
+                    Correction
+                </option>
+
             </select>
         </div>
 
