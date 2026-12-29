@@ -119,7 +119,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // ---------------- Module 5: FEFO, expiry and low-stock alerts ----------------
-Route::middleware('auth')->group(function () {
+Route::middleware($managerOrWarehouse)->group(function () {
     Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
     Route::post('/alerts/run', [AlertController::class, 'run'])->name('alerts.run');
     Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');

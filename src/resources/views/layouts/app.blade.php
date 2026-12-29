@@ -276,12 +276,14 @@
                     Movements
                 </a>
             </li>
-            <li>
-                <a class="erp-nav-link {{ request()->routeIs('alerts.*') ? 'active' : '' }}" href="{{ route('alerts.index') }}">
-                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901"/></svg>
-                    Alerts
-                </a>
-            </li>
+            @if (auth()->user()->hasRole(\App\Models\Role::MANAGER, \App\Models\Role::WAREHOUSE))
+                <li>
+                    <a class="erp-nav-link {{ request()->routeIs('alerts.*') ? 'active' : '' }}" href="{{ route('alerts.index') }}">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901"/></svg>
+                        Alerts
+                    </a>
+                </li>
+            @endif
         </ul>
 
         @if (auth()->user()->hasRole(\App\Models\Role::MANAGER, \App\Models\Role::WAREHOUSE))
@@ -339,7 +341,9 @@
                     <li><a class="erp-nav-link {{ request()->routeIs('production.*') ? 'active' : '' }}" href="{{ route('production.today') }}">Today's Quota</a></li>
                 @endif
                 <li><a class="erp-nav-link {{ request()->routeIs('stock_movement.*') ? 'active' : '' }}" href="{{ route('stock_movement.index') }}">Movements</a></li>
-                <li><a class="erp-nav-link {{ request()->routeIs('alerts.*') ? 'active' : '' }}" href="{{ route('alerts.index') }}">Alerts</a></li>
+                @if (auth()->user()->hasRole(\App\Models\Role::MANAGER, \App\Models\Role::WAREHOUSE))
+                    <li><a class="erp-nav-link {{ request()->routeIs('alerts.*') ? 'active' : '' }}" href="{{ route('alerts.index') }}">Alerts</a></li>
+                @endif
                 @if (auth()->user()->hasRole(\App\Models\Role::MANAGER, \App\Models\Role::WAREHOUSE))
                     <li><a class="erp-nav-link {{ request()->routeIs('reports') ? 'active' : '' }}" href="{{ route('reports') }}">Reports</a></li>
                 @endif

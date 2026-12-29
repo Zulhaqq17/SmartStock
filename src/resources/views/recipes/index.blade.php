@@ -15,7 +15,7 @@
 <div class="table-responsive">
     <table class="table table-striped table-bordered align-middle bg-white">
         <thead class="table-light">
-            <tr><th>Recipe</th><th>One run makes</th><th>Ingredients</th><th>Status</th><th style="width:1%">Actions</th></tr>
+            <tr><th>Recipe</th><th>Output Quantity per Batch</th><th>Ingredients</th><th>Status</th><th style="width:1%">Actions</th></tr>
         </thead>
         <tbody>
             @forelse ($recipes as $recipe)

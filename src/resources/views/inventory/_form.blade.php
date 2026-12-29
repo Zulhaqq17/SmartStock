@@ -32,7 +32,7 @@
         @error('category_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
 
-    <div class="col-md-3">
+    {{-- <div class="col-md-3">
         <label for="unit_of_measure" class="form-label">Unit of measure <span class="text-danger">*</span></label>
         <input type="text" id="unit_of_measure" name="unit_of_measure" maxlength="30" list="uom-list"
                value="{{ old('unit_of_measure', $product->unit_of_measure ?? '') }}"
@@ -43,6 +43,52 @@
             @endforeach
         </datalist>
         @error('unit_of_measure') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div> --}}
+
+    <div class="col-md-3">
+        <label for="unit_of_measure" class="form-label">
+            Unit of Measure <span class="text-danger">*</span>
+        </label>
+
+        <select id="unit_of_measure" name="unit_of_measure"
+                class="form-select @error('unit_of_measure') is-invalid @enderror"
+                required>
+            <option value="">-- Select Unit --</option>
+
+            @foreach ([
+                'kg' => 'Kilogram (kg)',
+                'g' => 'Gram (g)',
+                'mg' => 'Milligram (mg)',
+                'litre' => 'Litre (L)',
+                'ml' => 'Millilitre (ml)',
+                'pcs' => 'Pieces (pcs)',
+                'dozen' => 'Dozen',
+                'box' => 'Box',
+                'pack' => 'Pack',
+                'bag' => 'Bag',
+                'sack' => 'Sack',
+                'carton' => 'Carton',
+                'bottle' => 'Bottle',
+                'jar' => 'Jar',
+                'tin' => 'Tin',
+                'sachet' => 'Sachet',
+                'tray' => 'Tray',
+                'loaf' => 'Loaf',
+                'slice' => 'Slice',
+                'roll' => 'Roll',
+                'tub' => 'Tub',
+                'bucket' => 'Bucket',
+            ] as $value => $label)
+                <option value="{{ $value }}"
+                    {{ old('unit_of_measure', $product->unit_of_measure ?? '') == $value ? 'selected' : '' }}>
+                    {{ $label }}
+                </option>
+            @endforeach
+        </select>
+
+        @error('unit_of_measure')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
     </div>
 
     @if (auth()->user()->hasRole(\App\Models\Role::MANAGER))

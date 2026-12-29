@@ -13,17 +13,58 @@
         @error('recipe_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
     <div class="col-md-3">
-        <label for="yield_quantity" class="form-label">One run makes <span class="text-danger">*</span></label>
+        <label for="yield_quantity" class="form-label">Output Quantity per Batch <span class="text-danger">*</span></label>
         <input type="number" id="yield_quantity" name="yield_quantity" step="0.01" min="0.01" value="{{ old('yield_quantity', $editing ? (float) $recipe->yield_quantity : 1) }}"
                class="form-control @error('yield_quantity') is-invalid @enderror" required>
         @error('yield_quantity') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
-    <div class="col-md-3">
+    {{-- <div class="col-md-3">
         <label for="output_unit" class="form-label">Output unit <span class="text-danger">*</span></label>
         <input type="text" id="output_unit" name="output_unit" maxlength="30" value="{{ old('output_unit', $recipe->output_unit ?? '') }}"
                class="form-control @error('output_unit') is-invalid @enderror" placeholder="pcs, loaf, kg" required>
         @error('output_unit') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div> --}}
+
+    <div class="col-md-3">
+        <label for="output_unit" class="form-label">
+            Output Unit <span class="text-danger">*</span>
+        </label>
+
+        <select id="output_unit" name="output_unit"
+                class="form-select @error('output_unit') is-invalid @enderror"
+                required>
+            <option value="">-- Select Output Unit --</option>
+
+            @foreach ([
+                'pcs' => 'Pieces (pcs)',
+                'loaf' => 'Loaf',
+                'slice' => 'Slice',
+                'roll' => 'Roll',
+                'tray' => 'Tray',
+                'cake' => 'Cake',
+                'box' => 'Box',
+                'pack' => 'Pack',
+                'dozen' => 'Dozen',
+                'kg' => 'Kilogram (kg)',
+                'g' => 'Gram (g)',
+                'litre' => 'Litre (L)',
+                'ml' => 'Millilitre (ml)',
+                'batch' => 'Batch',
+                'portion' => 'Portion',
+                'set' => 'Set',
+            ] as $value => $label)
+                <option value="{{ $value }}"
+                    {{ old('output_unit', $recipe->output_unit ?? '') == $value ? 'selected' : '' }}>
+                    {{ $label }}
+                </option>
+            @endforeach
+        </select>
+
+        @error('output_unit')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
     </div>
+
 
     <div class="col-12">
         <label class="form-label">Ingredients for ONE run <span class="text-danger">*</span></label>

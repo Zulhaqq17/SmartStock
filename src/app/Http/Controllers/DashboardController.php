@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Role;
 use App\Services\DashboardService;
+use App\Services\WorkerDashboardService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -15,9 +18,13 @@ class DashboardController extends Controller
     {
     }
 
-    /** TODO: pass summary counts, low-stock items, expiring batches and recent movements to the view. */
-    public function index(): View
+    /** Production Workers get their own job-focused dashboard; everyone else gets the inventory overview. */
+    public function index(Request $request, WorkerDashboardService $worker): View
     {
+        if ($request->user()->hasRole(Role::PRODUCTION)) {
+            return view('dashboard.worker', $worker->forToday($request->user()));
+        }
+
         return view('dashboard.index', [
             'summary' => $this->dashboard->getSummaryCounts(),
             'lowStockItems' => $this->dashboard->getLowStockItems(),
@@ -31,5 +38,4 @@ class DashboardController extends Controller
     {
         return view('dashboard.reports', ['rows' => $this->dashboard->getInventoryReportData()]);
     }
-
 }
